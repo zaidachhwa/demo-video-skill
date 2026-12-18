@@ -1,0 +1,11 @@
+[
+  { "name": "card-open", "steps": [{ "card": { "title": "Acme Notes", "subtitle": "" } }] },
+  { "name": "sign-in", "capture": false, "steps": [{ "go": "/login" }, { "fill": "#email", "value": "demo@acme.example" }, { "fill": "#password", "value": "demo-password" }, { "clickText": "Sign in" }] },
+  { "name": "dashboard", "steps": [{ "nav": "/dashboard" }] },
+  { "name": "new-note", "steps": [{ "clickText": "New note" }, { "fill": "textarea", "value": "Client workshop: three ideas for the spring launch" }] },
+  { "name": "close-editor", "capture": false, "steps": [{ "key": "Escape" }] },
+  { "name": "search", "steps": [{ "click": "[aria-label=\"Search\"]" }, { "fill": "input[type=search]", "value": "spring launch" }, { "wait": 800 }] },
+  { "name": "import", "steps": [{ "go": "/settings/import" }, { "upload": "input[type=file]", "file": "notes.csv", "content": "title,body\nHello,World" }] },
+  { "name": "account-menu", "steps": [{ "click": "[aria-label=\"Account\"]" }, { "clickText": "Switch workspace", "in": "[role=menuitem]" }] },
+  { "name": "card-close", "steps": [{ "card": { "title": "Acme Notes", "subtitle": "Every idea, in one calm place." } }] }
+]

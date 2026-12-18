@@ -1,0 +1,13 @@
+{
+  "name": "demo-video",
+  "owner": { "name": "zaidachhwa", "url": "https://github.com/zaidachhwa" },
+  "description": "Story-led, narrated demo videos of web apps, made by Claude Code.",
+  "plugins": [
+    {
+      "name": "demo-video",
+      "source": "./",
+      "description": "Turn any web app into a narrated, story-led demo video with real screenshots, ElevenLabs voiceover and subtitles.",
+      "category": "productivity"
+    }
+  ]
+}

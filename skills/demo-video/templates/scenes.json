@@ -1,0 +1,26 @@
+[
+  {
+    "title": "The problem",
+    "screen": "Title card",
+    "shots": ["card-open"],
+    "vo": "Your best ideas show up everywhere: in chats, on sticky notes, in a dozen open tabs. And by Friday, half of them are gone."
+  },
+  {
+    "title": "Meet Sam",
+    "screen": "The dashboard, then a new note being written",
+    "shots": ["dashboard", "new-note"],
+    "vo": "Meet Sam, who runs a small design studio. Every morning starts here: today's notes, what changed, and what needs a reply. A new idea takes one click to capture."
+  },
+  {
+    "title": "Everything in its place",
+    "screen": "The search panel with results",
+    "shots": ["search"],
+    "vo": "Weeks later, Sam types two words and the note is right there, along with everything related to it."
+  },
+  {
+    "title": "Close",
+    "screen": "Closing title card",
+    "shots": ["card-close"],
+    "vo": "Acme Notes. Every idea, in one calm place."
+  }
+]

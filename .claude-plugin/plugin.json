@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "demo-video",
+  "displayName": "Demo Video",
+  "version": "1.0.0",
+  "description": "Turn any web app into a narrated, story-led demo video: asks about audience, voice and music, writes the script, captures real screenshots, voices it with ElevenLabs and renders an MP4 with subtitles.",
+  "author": { "name": "zaidachhwa", "url": "https://github.com/zaidachhwa" },
+  "repository": "https://github.com/zaidachhwa/demo-video-skill",
+  "keywords": ["video", "demo", "voiceover", "elevenlabs", "screenshots", "ffmpeg"],
+  "skills": ["./skills"]
+}
