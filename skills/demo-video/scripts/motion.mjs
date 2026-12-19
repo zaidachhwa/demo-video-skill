@@ -177,7 +177,8 @@ console.log(`HyperFrames project: ${HF} (${list.length} scenes, ${n} shots, ${f(
 let probe; try { probe = createRequire(import.meta.url)("ffprobe-static").path; } catch {}
 const bins = [path.dirname(ffmpegPath()), probe && path.dirname(probe)].filter((d) => d && d !== ".");
 const env = { ...process.env, PATH: [...bins, process.env.PATH].join(path.delimiter) };
-const hf = (...a) => spawnSync("npx", ["--yes", HYPERFRAMES, ...a], { cwd: HF, env, stdio: "inherit", shell: process.platform === "win32" }).status;
+// one command string: npx is a .cmd on Windows and needs a shell; every argument here is ours and has no spaces
+const hf = (...a) => spawnSync(["npx", "--yes", HYPERFRAMES, ...a].join(" "), { cwd: HF, env, stdio: "inherit", shell: true }).status;
 if (hf("check") !== 0) { console.error("\nhyperframes check found errors (above). The project is in hf/; fix and re-run."); process.exit(1); }
 if (arg("no-render")) process.exit(0);
 if (hf("render", "-o", `../out/${name}.mp4`, "--fps", String(V.fps), "--quality", "high") !== 0) process.exit(1);
