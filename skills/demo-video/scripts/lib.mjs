@@ -2,6 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { spawnSync } from "node:child_process";
 
 const args = process.argv.slice(2);
 export const arg = (name, fallback) => {
@@ -54,3 +55,45 @@ export function chromePath() {
   if (!found) throw new Error("No Chrome, Edge or Chromium found. Set CHROME to its path.");
   return found;
 }
+
+/** Final frame size: the viewport times its scale, rounded to even numbers for the encoder. */
+export const frameSize = (cfg) => ({ W: Math.round(cfg.viewport.width * cfg.viewport.scale / 2) * 2, H: Math.round(cfg.viewport.height * cfg.viewport.scale / 2) * 2 });
+
+/** A shot is shots/<name>.png from capture.mjs, or an image the user dropped in (.jpg, .jpeg, .webp). */
+export const shotFile = (name) => {
+  const f = ["png", "jpg", "jpeg", "webp"].map((e) => path.join(DIR, "shots", `${name}.${e}`)).find((p) => fs.existsSync(p));
+  if (!f) throw new Error(`missing shots/${name}.png (or .jpg/.webp): run capture.mjs or add the image`);
+  return f;
+};
+
+export function mediaLength(f) {
+  const m = spawnSync(ffmpegPath(), ["-i", f], { encoding: "utf8" }).stderr.match(/Duration: (\d+):(\d+):([\d.]+)/);
+  if (!m) throw new Error(`cannot read ${f}`);
+  return +m[1] * 3600 + +m[2] * 60 + +m[3];
+}
+
+/** Scene timing shared by both renderers: each scene lasts lead + its clip (or estimated reading time) + tail.
+ *  Captions are the scene's sentences spread over its speech by length. */
+export function plan(cfg) {
+  const V = cfg.video, cues = [];
+  let t = 0;
+  const list = scenes().map((s, i) => {
+    for (const shot of s.shots) shotFile(shot);
+    const vo = path.join(DIR, "vo", `${id(i)}.mp3`);
+    const has = fs.existsSync(vo);
+    const speech = has ? mediaLength(vo) : words(s.vo) / cfg.voice.wordsPerSecond;
+    const sentences = s.vo.match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g).map((x) => x.trim()).filter(Boolean);
+    const chars = sentences.reduce((n, x) => n + x.length, 0);
+    let at = t + V.lead;
+    for (const line of sentences) { const d = (line.length / chars) * speech; cues.push([at, at + d, line]); at += d; }
+    const r = { ...s, i, vo, has, speech, D: V.lead + speech + V.tail, start: t };
+    t += r.D;
+    return r;
+  });
+  return { list, total: t, cues };
+}
+
+export const srtText = (cues) => {
+  const ts = (sec) => { const ms = Math.round(sec * 1000); const p = (v, n = 2) => String(v).padStart(n, "0"); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
+  return cues.map(([a, b, x], i) => `${i + 1}\n${ts(a)} --> ${ts(b)}\n${x}\n`).join("\n");
+};

@@ -1,6 +1,6 @@
 ---
 name: demo-video
-description: Make a narrated video of any web app, website or product: a story-led demo, product tour, launch promo, feature announcement or tutorial, in landscape, vertical or square. It asks about the audience, kind of video, length, format, language, voice, music and captions, writes the script for approval, captures real screenshots of the app (local, deployed or a static page) in headless Chrome or uses images the user provides, voices each scene with ElevenLabs (MCP connector, API key, or clips the user records), and renders an MP4 with subtitles. Use when the user asks for a demo video, product walkthrough, explainer, promo, launch or feature video, tutorial, social clip or video tour of their app, site or project, or for a voiceover or script for one.
+description: Make a narrated video of any web app, website or product: a story-led demo, product tour, launch promo, feature announcement or tutorial, in landscape, vertical or square. It asks about the audience, kind of video, length, format, language, voice, music and captions, writes the script for approval, captures real screenshots of the app (local, deployed or a static page) in headless Chrome or uses images the user provides, voices each scene with ElevenLabs (MCP connector, API key, or clips the user records), and renders an MP4 with subtitles: in motion with HyperFrames (an animated cursor that clicks, a spotlight and zoom on what is clicked, animated titles) or as a classic slideshow with slow pans. Use when the user asks for a demo video, product walkthrough, explainer, promo, launch or feature video, tutorial, social clip or video tour of their app, site or project, or for a voiceover or script for one.
 ---
 
 # Demo video
@@ -15,7 +15,8 @@ demo-video/
   scenes.json         the story: title, what is on screen, the narration, which shots
   shots.json          how to reach each screenshot in the app (recipes)
   script.md           generated, for the user to read and approve
-  shots/  vo/  out/   generated screenshots, voice clips (01.mp3 ...), the final MP4 and SRT
+  shots/  vo/  out/   generated screenshots (+ where each shot clicked), voice clips (01.mp3 ...), the final MP4 and SRT
+  hf/                 generated HyperFrames project (motion style)
 ```
 
 Work through the steps in order. Never generate voice (it spends the user's credits) before the user has approved the script in step 4.
@@ -44,12 +45,13 @@ Set `viewport` from the format: 16:9 is `{"width":1600,"height":900,"scale":1.2}
 3. *What kind of voice?* Warm, calm narrator (female) · Warm, calm narrator (male) · Energetic presenter · Neutral, professional. Match it to the kind of video: a promo wants energy, a tutorial wants calm.
 4. *Background music?* None (Recommended for narrated demos) · Soft ambient bed from a file you give me · Generate a track with ElevenLabs music (only if the connector or the `elevenlabs:music` skill is available).
 
-**Round 3: voice, captions and content.**
-1. *Which voice?* Only when ElevenLabs is used. Call `creative_list_voices` with `languages` and the gender, accent and style from round 2 (for example `search: "warm narrator"`, `use_cases: ["narrative_story","informative_educational"]`). Offer the three best matches as options. Put each voice's description and its `preview_url` in the option description, so the user can listen first. Never invent a voice_id.
-2. *Subtitles?* SRT file alongside the video (Recommended for landscape) · Burned into the picture (Recommended for vertical and square, which are often watched muted) · None.
-3. *What should it cover?* Use multiSelect, and list 4 of the product's real user journeys or features you found in the code, README or site, for example "Sign up and onboarding" or "Checkout". For a feature announcement, list the new features.
+**Round 3: look, voice, captions and content.**
+1. *Which visual style?* Motion (Recommended): the viewer watches a cursor glide to each button and click it, a spotlight ring and camera zoom on what was clicked, animated title cards and scene titles, a progress bar; rendered with HyperFrames, needs Node 22.19+ and internet the first time · Classic: screenshots with slow push-ins and fades; works offline on Node 18+. Offer Motion only when `node -v` is 22.19 or newer; otherwise say why it is not offered.
+2. *Which voice?* Only when ElevenLabs is used. Call `creative_list_voices` with `languages` and the gender, accent and style from round 2 (for example `search: "warm narrator"`, `use_cases: ["narrative_story","informative_educational"]`). Offer the three best matches as options. Put each voice's description and its `preview_url` in the option description, so the user can listen first. Never invent a voice_id.
+3. *Subtitles?* SRT file alongside the video (Recommended for landscape) · Burned into the picture (Recommended for vertical and square, which are often watched muted) · None.
+4. *What should it cover?* Use multiSelect, and list 4 of the product's real user journeys or features you found in the code, README or site, for example "Sign up and onboarding" or "Checkout". For a feature announcement, list the new features.
 
-Record the answers in `video.config.json` (voice name and id, `video.captions`, `video.music`, `brand`).
+Record the answers in `video.config.json` (voice name and id, `video.style` `"motion"` or `"classic"`, `video.captions`, `video.music`, `brand`).
 
 ## 2. Run the app and plan the story
 
@@ -89,10 +91,12 @@ Shots run top to bottom in one browser tab, and each one ends with a screenshot 
 
 Any step takes `"wait"` to change its pause. Prefer stable selectors: `aria-label`, `id`, and the role with its text.
 
+For the motion style, the cursor acts out the `click`, `clickText`, `fill` and `upload` steps of the shot itself, in order, on that shot's screenshot. So put an action in the shot whose screenshot shows its result: a shot that clicks a tab and captures the open tab shows the cursor clicking that tab. An element that is gone after the click (a link that navigated away) gets no cursor. A shot with no such steps gets a slow push-in. Title cards made with `card` are redrawn as animations.
+
 ## 3. Capture and look
 
 ```bash
-npm install --prefix <skill>/scripts          # first time only: local ffmpeg (skip if ffmpeg is on PATH)
+npm install --prefix <skill>/scripts          # first time only: local ffmpeg and ffprobe
 node <skill>/scripts/capture.mjs --dir demo-video [--base http://localhost:3001] [--only name1,name2]
 ```
 
@@ -128,6 +132,22 @@ Show the user the whole script in your reply, with the voice you chose, the esti
 
 ## 6. Build and check
 
+**Motion style** (HyperFrames):
+
+```bash
+node <skill>/scripts/motion.mjs --dir demo-video              # writes hf/, runs `hyperframes check`, renders out/<output>.mp4 + .srt
+node <skill>/scripts/motion.mjs --dir demo-video --no-render  # just the project and the check, to look first
+```
+
+- Uses the same scenes, timing, voice mix (levelled to -16 LUFS, music looped under it) and captions as the classic build.
+- For each shot with actions, the cursor enters where the last one left off, glides to each target and clicks with a ripple. A spotlight ring marks the last target, and the camera pushes in on it and eases back out.
+- Each scene opens with its `title` as a chip in the top left (`"chips": false` in `video` turns them off). A progress bar runs along the bottom (`"progress": false` turns it off). Burned captions are animated.
+- Before the full render, look at frames: in `demo-video/hf` run `npx --yes hyperframes@0.10.50 snapshot --at 1,20,45` (with the skill's ffmpeg and ffprobe folders on PATH, as `motion.mjs` does), then Read the `contact-sheet.jpg` it prints. Check that the cursor lands on the right element, the zoom keeps it in view, and the captions do not hide what the narration points at.
+- `hyperframes check` warnings about sub-compositions and timeline density are expected for a generated file. Errors stop the render: fix them.
+- The user can open the project in HyperFrames Studio to tweak by hand: `npx hyperframes preview` inside `demo-video/hf`.
+
+**Classic style**:
+
 ```bash
 node <skill>/scripts/build.mjs --dir demo-video
 ```
@@ -152,4 +172,4 @@ Tell the user:
 - where the MP4 and SRT are, the length, the voice used and the credits spent
 - anything you changed in the story to match the data
 - how to redo one scene: replace `vo/NN.mp3` and re-run build
-- that `shots/`, `vo/`, `tmp/` and `out/` are generated and belong in `.gitignore`. Add them if the project uses git.
+- that `shots/`, `vo/`, `tmp/`, `out/` and `hf/` are generated and belong in `.gitignore`. Add them if the project uses git.

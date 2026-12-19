@@ -12,6 +12,7 @@ Before it makes anything, the skill asks about:
 - how the voiceover is made
 - the voice
 - background music
+- the visual style: motion or classic
 - captions
 - which flows to cover
 
@@ -19,7 +20,9 @@ It writes the script and waits for your approval before it spends any voice cred
 
 1. captures real screenshots of the app in headless Chrome
 2. voices each scene with ElevenLabs
-3. renders an MP4 with an SRT file
+3. renders an MP4 with an SRT file, in one of two styles:
+   - **Motion** (default), rendered with [HyperFrames](https://hyperframes.heygen.com): a cursor glides to each button and clicks it, a spotlight ring and camera zoom show what was clicked, title cards animate word by word, each scene opens with a title chip, and a progress bar runs along the bottom.
+   - **Classic**: screenshots with slow push-ins and fades, rendered with ffmpeg alone.
 
 ## Install
 
@@ -48,9 +51,10 @@ The skill handles the rest step by step. One video's files go in `demo-video/` i
 | `scenes.json` | the story: each scene's narration and which shots it shows |
 | `shots.json` | how to reach each screenshot in the app |
 | `script.md` | the generated script, for you to read and approve |
-| `shots/`, `vo/`, `out/` | screenshots, voice clips, and the final MP4 and SRT |
+| `shots/`, `vo/`, `out/` | screenshots (plus where each one clicked), voice clips, and the final MP4 and SRT |
+| `hf/` | the generated HyperFrames project (motion style), which you can open in HyperFrames Studio |
 
-Add `demo-video/shots/`, `demo-video/vo/`, `demo-video/tmp/` and `demo-video/out/` to `.gitignore`.
+Add `demo-video/shots/`, `demo-video/vo/`, `demo-video/tmp/`, `demo-video/out/` and `demo-video/hf/` to `.gitignore`.
 
 ## Voice options
 
@@ -61,9 +65,9 @@ Add `demo-video/shots/`, `demo-video/vo/`, `demo-video/tmp/` and `demo-video/out
 
 ## Requirements
 
-- Node 18+
+- Node 18+ (Node 22.19+ for the motion style; the first motion render needs internet to fetch the HyperFrames CLI)
 - Chrome, Edge or Chromium (or set `CHROME` to its path)
-- ffmpeg: either on your PATH, or run `npm install` once in `skills/demo-video/scripts` to get a bundled copy
+- ffmpeg and ffprobe: either on your PATH, or run `npm install` once in `skills/demo-video/scripts` to get bundled copies
 
 ## Running the scripts yourself
 
@@ -71,7 +75,8 @@ Add `demo-video/shots/`, `demo-video/vo/`, `demo-video/tmp/` and `demo-video/out
 S=~/.claude/plugins/cache/demo-video/demo-video/<version>/skills/demo-video/scripts
 node $S/capture.mjs --dir demo-video          # screenshots (--only a,b  --keep-going)
 node $S/voice.mjs   --dir demo-video          # script.md (--generate with ELEVENLABS_API_KEY)
-node $S/build.mjs   --dir demo-video          # out/<name>.mp4 + .srt
+node $S/motion.mjs  --dir demo-video          # motion style: hf/ + out/<name>.mp4 + .srt (--no-render to only check)
+node $S/build.mjs   --dir demo-video          # classic style: out/<name>.mp4 + .srt
 ```
 
-To redo one scene, replace `demo-video/vo/NN.mp3` and run `build.mjs` again.
+To redo one scene, replace `demo-video/vo/NN.mp3` and run `motion.mjs` (or `build.mjs`) again.

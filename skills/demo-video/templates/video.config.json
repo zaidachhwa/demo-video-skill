@@ -19,6 +19,7 @@
   },
   "video": {
     "output": "acme-notes-demo.mp4",
+    "style": "motion",
     "captions": "srt",
     "music": null,
     "musicVolume": 0.12,

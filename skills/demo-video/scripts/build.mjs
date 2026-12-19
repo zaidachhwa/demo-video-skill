@@ -1,40 +1,23 @@
 // Renders <dir>/out/<video.output> (1920x1080 by default) from shots/ and vo/, plus captions and optional music.
 //   node build.mjs [--dir demo-video]
 // A scene without vo/NN.mp3 gets silence for its estimated reading time, so the cut can be previewed before any voiceover.
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { DIR, config, scenes, id, words, ffmpegPath } from "./lib.mjs";
+import { DIR, config, plan, shotFile, frameSize, srtText, id, ffmpegPath } from "./lib.mjs";
 
 const cfg = config();
 const V = cfg.video;
 const FF = ffmpegPath();
-const list = scenes();
-const W = Math.round(cfg.viewport.width * cfg.viewport.scale / 2) * 2, H = Math.round(cfg.viewport.height * cfg.viewport.scale / 2) * 2;
+const { W, H } = frameSize(cfg);
+const { list, total: t, cues } = plan(cfg);
 const TMP = path.join(DIR, "tmp"), OUT = path.join(DIR, "out");
 fs.mkdirSync(TMP, { recursive: true }); fs.mkdirSync(OUT, { recursive: true });
 const ff = (args, cwd) => execFileSync(FF, ["-y", "-loglevel", "error", ...args], { stdio: ["ignore", "inherit", "inherit"], cwd });
-const length = (f) => {
-  const m = spawnSync(FF, ["-i", f], { encoding: "utf8" }).stderr.match(/Duration: (\d+):(\d+):([\d.]+)/);
-  if (!m) throw new Error(`cannot read ${f}`);
-  return +m[1] * 3600 + +m[2] * 60 + +m[3];
-};
-// a shot is shots/<name>.png from capture.mjs, or an image the user dropped in (.jpg, .jpeg, .webp)
-const shotFile = (name) => {
-  const f = ["png", "jpg", "jpeg", "webp"].map((e) => path.join(DIR, "shots", `${name}.${e}`)).find((p) => fs.existsSync(p));
-  if (!f) throw new Error(`missing shots/${name}.png (or .jpg/.webp): run capture.mjs or add the image`);
-  return f;
-};
-for (const s of list) for (const shot of s.shots) shotFile(shot);
+const missing = list.filter((s) => !s.has).length;
 
-let t = 0, missing = 0;
-const cues = [];
-for (const [i, s] of list.entries()) {
-  const vo = path.join(DIR, "vo", `${id(i)}.mp3`);
-  const has = fs.existsSync(vo);
-  if (!has) missing++;
-  const speech = has ? length(vo) : words(s.vo) / cfg.voice.wordsPerSecond;
-  const D = V.lead + speech + V.tail;
+for (const s of list) {
+  const { i, vo, has, D } = s;
   const F = Math.max(1, Math.round((D / s.shots.length) * V.fps));
   const args = [];
   for (const shot of s.shots) args.push("-i", shotFile(shot));
@@ -48,18 +31,11 @@ for (const [i, s] of list.entries()) {
   ].join(";");
   ff([...args, "-filter_complex", filter, "-map", "[v]", "-map", "[a]", "-t", D.toFixed(2), "-r", `${V.fps}`, "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-c:a", "aac", "-ar", "44100", "-b:a", "192k", path.join(TMP, `${id(i)}.mp4`)]);
 
-  // captions: the scene's sentences, spread over its speech by length
-  const sentences = s.vo.match(/[^.!?]+[.!?]+["')]*|[^.!?]+$/g).map((x) => x.trim()).filter(Boolean);
-  const chars = sentences.reduce((n, x) => n + x.length, 0);
-  let at = t + V.lead;
-  for (const line of sentences) { const d = (line.length / chars) * speech; cues.push([at, at + d, line]); at += d; }
   console.log(`scene ${id(i)}  ${D.toFixed(1)}s${has ? "" : "  (no voiceover: silent, estimated length)"}`);
-  t += D;
 }
 
 const name = V.output.replace(/\.mp4$/, "");
-const srt = (sec) => { const ms = Math.round(sec * 1000); const p = (v, n = 2) => String(v).padStart(n, "0"); return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)},${p(ms % 1000, 3)}`; };
-fs.writeFileSync(path.join(OUT, `${name}.srt`), cues.map(([a, b, x], i) => `${i + 1}\n${srt(a)} --> ${srt(b)}\n${x}\n`).join("\n"));
+fs.writeFileSync(path.join(OUT, `${name}.srt`), srtText(cues));
 
 fs.writeFileSync(path.join(TMP, "list.txt"), list.map((_, i) => `file '${id(i)}.mp4'`).join("\n"));
 const joined = path.join(TMP, "joined.mp4");
